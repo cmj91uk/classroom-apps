@@ -72,7 +72,6 @@ export function DisplayBanners() {
 
   const selectedFont = getDisplayFont(fontOptionId)
   const selectedShape = getBannerShape(shapeId)
-  const hasText = banners.some((banner) => banner.text.trim().length > 0)
   const slots = getSlotRects(bannersPerPage, A4_WIDTH_MM, A4_HEIGHT_MM)
 
   useEffect(() => {
@@ -97,10 +96,9 @@ export function DisplayBanners() {
   async function handleCopyImage() {
     setError(null)
     const targetBanner =
-      banners.find((banner) => banner.text.trim().length > 0) ?? banners[0]
-    if (!targetBanner || !targetBanner.text.trim()) {
-      return
-    }
+      banners.find((banner) => banner.text.trim().length > 0) ??
+      banners[0] ??
+      createBannerItem()
 
     setIsCopying(true)
     try {
@@ -136,7 +134,7 @@ export function DisplayBanners() {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '')
-          .slice(0, 40) || 'banner'
+          .slice(0, 40) || shapeId
       await generateDisplayBannersPdf({
         banners,
         shapeId,
@@ -320,45 +318,39 @@ export function DisplayBanners() {
 
         <section aria-label="Page preview" className="flex flex-col gap-3">
           <h2 className="text-sm font-medium text-ink">Preview</h2>
-          {hasText ? (
-            <div className="overflow-hidden rounded-lg border border-beige-dark/30 bg-white shadow-sm">
-              <div className="relative mx-auto aspect-[297/210] w-full bg-white">
-                {slots.map((slot, index) => {
-                  const banner = banners[index] ?? createBannerItem()
-                  const svg = buildBannerSvg({
-                    text: banner.text,
-                    shapeId,
-                    fontFamily: selectedFont.family,
-                    shapeColor,
-                    textColor: banner.textColor,
-                    width: slot.width * 4,
-                    height: slot.height * 4,
-                    rotate90: bannerContentIsRotated(bannersPerPage),
-                  })
-                  return (
-                    <div
-                      key={index}
-                      className="absolute [&_svg]:h-full [&_svg]:w-full"
-                      style={{
-                        left: `${(slot.x / A4_WIDTH_MM) * 100}%`,
-                        top: `${(slot.y / A4_HEIGHT_MM) * 100}%`,
-                        width: `${(slot.width / A4_WIDTH_MM) * 100}%`,
-                        height: `${(slot.height / A4_HEIGHT_MM) * 100}%`,
-                      }}
-                      dangerouslySetInnerHTML={{ __html: svg }}
-                    />
-                  )
-                })}
-              </div>
-              <p className="border-t border-beige-dark/20 py-1.5 text-center text-xs text-muted">
-                A4 landscape · {bannersPerPage} per page
-              </p>
+          <div className="overflow-hidden rounded-lg border border-beige-dark/30 bg-white shadow-sm">
+            <div className="relative mx-auto aspect-[297/210] w-full bg-white">
+              {slots.map((slot, index) => {
+                const banner = banners[index] ?? createBannerItem()
+                const svg = buildBannerSvg({
+                  text: banner.text,
+                  shapeId,
+                  fontFamily: selectedFont.family,
+                  shapeColor,
+                  textColor: banner.textColor,
+                  width: slot.width * 4,
+                  height: slot.height * 4,
+                  rotate90: bannerContentIsRotated(bannersPerPage),
+                })
+                return (
+                  <div
+                    key={index}
+                    className="absolute [&_svg]:h-full [&_svg]:w-full"
+                    style={{
+                      left: `${(slot.x / A4_WIDTH_MM) * 100}%`,
+                      top: `${(slot.y / A4_HEIGHT_MM) * 100}%`,
+                      width: `${(slot.width / A4_WIDTH_MM) * 100}%`,
+                      height: `${(slot.height / A4_HEIGHT_MM) * 100}%`,
+                    }}
+                    dangerouslySetInnerHTML={{ __html: svg }}
+                  />
+                )
+              })}
             </div>
-          ) : (
-            <p className="rounded-lg border border-dashed border-beige-dark/50 bg-white/60 px-4 py-10 text-center text-muted">
-              Enter some text to preview your banners.
+            <p className="border-t border-beige-dark/20 py-1.5 text-center text-xs text-muted">
+              A4 landscape · {bannersPerPage} per page
             </p>
-          )}
+          </div>
         </section>
 
         <section className="mt-auto flex flex-col gap-3 border-t border-beige-dark/30 pt-6 sm:flex-row sm:items-center sm:justify-between">
@@ -371,7 +363,7 @@ export function DisplayBanners() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <button
                 type="button"
-                disabled={!hasText || isCopying}
+                disabled={isCopying}
                 onClick={handleCopyImage}
                 title="Copy current shape and text to clipboard with transparent background"
                 className="rounded-lg border border-beige-dark/40 bg-white px-5 py-3 text-sm font-semibold text-ink transition enabled:hover:bg-beige/40 disabled:cursor-not-allowed disabled:opacity-40"
@@ -384,7 +376,7 @@ export function DisplayBanners() {
               </button>
               <button
                 type="button"
-                disabled={!hasText || isGenerating}
+                disabled={isGenerating}
                 onClick={handleDownload}
                 className="rounded-lg bg-ink px-5 py-3 text-sm font-semibold text-white transition enabled:hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40"
               >

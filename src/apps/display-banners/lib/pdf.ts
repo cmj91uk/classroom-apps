@@ -245,10 +245,6 @@ export async function generateDisplayBannersPdf({
   bannersPerPage = 1,
   filename = 'display-banners.pdf',
 }: GenerateDisplayBannersPdfOptions): Promise<void> {
-  if (!banners.some((banner) => banner.text.trim().length > 0)) {
-    throw new Error('Enter some text to generate a PDF.')
-  }
-
   const { jsPDF } = await import('jspdf')
   const pdf = new jsPDF({
     orientation: 'landscape',
